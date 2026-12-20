@@ -51,6 +51,10 @@ footer{font-size:12px;color:#666;text-align:center;padding:8px 12px 30px}
   <h1>AYANTU 베드 온도 기록</h1>
   <p>TA612C 4채널 온도계 · 휴대폰으로 점검하고 기록 꺼내기</p>
 </header>
+<div id="instBar" style="display:none;margin:12px auto 0;max-width:640px;padding:14px 16px;background:#2e5e2a;color:#fff;border-radius:14px;font-size:17px;line-height:1.4">
+  <b>📲 휴대폰 바탕화면에 설치하세요</b><br><span id="instTxt">한 번만 설치하면 바탕화면 아이콘으로 바로 열리고, 인터넷이 없어도 됩니다.</span>
+  <button id="instBtn" style="display:block;width:100%;margin-top:10px;padding:14px;font-size:19px;font-weight:700;border:0;border-radius:10px;background:#fff;color:#2e5e2a">바탕화면에 설치하기</button>
+</div>
 <main>
 
 <section>
@@ -316,6 +320,18 @@ try{const s=localStorage.getItem('ayantu_ta612c_last');if(s){$('resSec').style.d
 setConn(false);
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 }
+
+/* 바탕화면 설치 */
+(function(){
+  const bar=document.getElementById('instBar'),btn=document.getElementById('instBtn'),txt=document.getElementById('instTxt');
+  const installed=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
+  if(installed)return;
+  let ev=null;
+  addEventListener('beforeinstallprompt',e=>{e.preventDefault();ev=e;bar.style.display='block';btn.style.display='block'});
+  addEventListener('appinstalled',()=>{bar.style.display='none'});
+  btn.onclick=async()=>{if(!ev)return;ev.prompt();const r=await ev.userChoice;ev=null;if(r.outcome!=='accepted'){btn.style.display='none';txt.textContent='나중에 설치하려면: 크롬 오른쪽 위 ⋮ → 「홈 화면에 추가」 또는 「앱 설치」';bar.style.display='block'}};
+  setTimeout(()=>{if(!ev&&location.protocol==='https:'){btn.style.display='none';txt.textContent='크롬 오른쪽 위 ⋮ → 「홈 화면에 추가」 또는 「앱 설치」를 누르세요.';bar.style.display='block'}},4000);
+})();
 </script>
 </body>
 </html>
