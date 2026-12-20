@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="ko" translate="no">
+<head>
+<meta charset="utf-8">
+<meta name="google" content="notranslate">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AYANTU 베드 온도 기록 — TA612C</title>
+<meta name="theme-color" content="#2e5e2a">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon192.png">
+<style>
+:root{--g:#2e5e2a;--o:#b5530b;--r:#c62828;--b:#1565c0;--bg:#f7f5f0;--ink:#1e1611;--card:#fff}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,"Noto Sans KR",sans-serif}
+header{background:var(--g);color:#fff;padding:14px 16px}
+header h1{margin:0;font-size:22px} header p{margin:2px 0 0;font-size:14px;opacity:.9}
+main{max-width:720px;margin:0 auto;padding:12px}
+section{background:var(--card);border-radius:12px;padding:14px;margin-bottom:12px;border:2px solid #e4ddd2}
+h2{margin:0 0 10px;font-size:19px;display:flex;gap:8px;align-items:center}
+h2 b{background:var(--o);color:#fff;border-radius:8px;min-width:30px;height:30px;display:inline-grid;place-items:center;font-size:17px}
+button{font:inherit;font-weight:700;border:0;border-radius:10px;padding:12px 14px;min-height:48px;background:var(--o);color:#fff;cursor:pointer}
+button.alt{background:#fff;color:var(--o);border:2px solid var(--o)}
+button.big{width:100%;font-size:18px}
+button:disabled{opacity:.4}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.st{display:flex;align-items:center;gap:8px;font-weight:700}
+.dot{width:14px;height:14px;border-radius:50%;background:var(--r)}
+.dot.on{background:#2e7d32}
+.grid4{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.ch{border-radius:10px;padding:10px;border:2px solid #ccc;text-align:center}
+.ch small{display:block;font-size:14px;color:#555}
+.ch strong{font-size:28px}
+.ch.ok{border-color:#2e7d32;background:#eef7ea}.ch.bad{border-color:var(--r);background:#fdecec}
+label{display:block;font-size:14px;color:#444;margin:8px 0 2px}
+input,select{font:inherit;font-size:16px;width:100%;padding:10px;border:2px solid #ccc;border-radius:8px;background:#fff}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.note{font-size:14px;color:#555}
+.warn{background:#fdecec;border:2px solid var(--r);border-radius:10px;padding:10px;font-size:15px;margin-top:8px}
+.good{background:#eef7ea;border:2px solid #2e7d32;border-radius:10px;padding:10px;font-size:15px;margin-top:8px}
+.prog{height:14px;background:#eee;border-radius:7px;overflow:hidden;margin-top:8px}.prog i{display:block;height:100%;width:0;background:var(--b)}
+table{border-collapse:collapse;width:100%;font-size:14px;margin-top:8px}
+td,th{border:1px solid #ddd;padding:4px 6px;text-align:center}th{background:#f1ebe4}
+svg{width:100%;height:220px;display:block;margin-top:8px;background:#fafafa;border-radius:8px}
+#log{font:12px/1.4 monospace;max-height:160px;overflow:auto;background:#222;color:#cfc;padding:8px;border-radius:8px;white-space:pre-wrap}
+.toast{position:fixed;left:12px;right:12px;bottom:14px;padding:12px;border-radius:10px;background:#333;color:#fff;font-weight:700;text-align:center;display:none}
+footer{font-size:12px;color:#666;text-align:center;padding:8px 12px 30px}
+</style>
+</head>
+<body>
+<header>
+  <h1>AYANTU 베드 온도 기록</h1>
+  <p>TA612C 4채널 온도계 · 휴대폰으로 점검하고 기록 꺼내기</p>
+</header>
+<main>
+
+<section>
+  <h2><b>1</b> 기계 연결</h2>
+  <div class="row">
+    <div class="st"><span class="dot" id="dot"></span><span id="stTxt">연결 안 됨</span></div>
+  </div>
+  <div class="row" style="margin-top:10px">
+    <button class="big" id="bOne" style="background:#2e5e2a">꽂고 누르기 — 연결하고 기록 불러오기</button>
+  </div>
+  <div class="row" style="margin-top:8px">
+    <button class="big alt" id="bConn">연결만 하기 (점검용)</button>
+  </div>
+  <div class="row" style="margin-top:8px">
+    <button class="alt" id="bDisc" disabled>연결 끊기</button>
+    <button class="alt" id="bDemo">연습(가짜 기계)</button>
+  </div>
+  <div id="envMsg"></div>
+  <p class="note">휴대폰 → OTG 젠더 → USB 케이블 → TA612C. 기계 전원을 먼저 켜세요. 목록이 뜨면 기기를 고르고 「허용」.</p>
+</section>
+
+<section>
+  <h2><b>2</b> 설치하는 날 — 탐침 점검</h2>
+  <div class="row">
+    <button id="bCheck" disabled>지금 온도 보기 (10초)</button>
+    <button class="alt" id="bSync" disabled>기계 시계 맞추기</button>
+  </div>
+  <div class="grid4" id="chs"></div>
+  <div id="chkMsg"></div>
+</section>
+
+<section>
+  <h2><b>3</b> 기계에 쌓인 기록 불러오기</h2>
+  <div class="two">
+    <div><label for="dev">장비 번호</label>
+      <select id="dev"><option>L01</option><option>L02</option><option>L03</option><option>L04</option></select></div>
+    <div><label for="itv">기록 간격 (기계에 맞춘 값)</label>
+      <select id="itv"><option value="5">5초</option><option value="10">10초</option><option value="30">30초</option><option value="60">60초</option><option value="1800" selected>30분</option><option value="3600">60분</option><option value="43200">12시간</option><option value="86400">24시간</option></select></div>
+  </div>
+  <label for="site">베드 · 농가 이름</label>
+  <input id="site" placeholder="예: 첼첼레 농가 A, 베드 1">
+  <label for="start">REC를 누른 날짜 · 시각 (기록 카드에 적은 값)</label>
+  <input id="start" type="datetime-local">
+  <p class="note">기계에 저장된 기록에는 시각이 없습니다. 시작 시각과 간격으로 줄마다 시각을 계산합니다 — <b>두 값을 꼭 맞게</b> 넣으세요.</p>
+  <button class="big" id="bLoad" disabled>기계 기록 불러오기</button>
+  <div class="prog"><i id="pg"></i></div>
+  <div id="loadMsg" class="note"></div>
+</section>
+
+<section id="resSec" style="display:none">
+  <h2><b>4</b> 불러온 기록 확인 · 저장</h2>
+  <div id="sum"></div>
+  <svg id="chart" viewBox="0 0 600 220" preserveAspectRatio="none"></svg>
+  <div class="row note" style="gap:14px;margin-top:4px">
+    <span style="color:#c62828">■ T1 바닥</span><span style="color:#1565c0">■ T2 가운데</span><span style="color:#2e7d32">■ T3 위</span><span style="color:#b5530b">■ T4 바깥 공기</span>
+  </div>
+  <div style="overflow-x:auto"><table id="tbl"></table></div>
+  <div class="row" style="margin-top:10px">
+    <button class="big" id="bSave">엑셀 파일로 저장 (CSV)</button>
+  </div>
+  <div class="row" style="margin-top:8px">
+    <button class="alt" id="bCopy">표 복사 (시트에 붙여넣기)</button>
+  </div>
+  <p class="note">저장한 파일은 휴대폰 「다운로드」 폴더에 생깁니다. 마지막으로 불러온 기록은 이 휴대폰에도 남겨 둡니다 (다시 열면 아래 버튼으로 복구).</p>
+  <button class="alt" id="bRestore" style="display:none">마지막 기록 다시 보기</button>
+</section>
+
+<section>
+  <h2>기록 카드에 꼭 적을 것</h2>
+  <ul style="margin:0;padding-left:20px">
+    <li>장비 번호 (L01·L02) 와 베드 · 농가</li>
+    <li><b>REC를 누른 날짜 · 시각</b> — 빠지면 기록이 몇 시 값인지 알 수 없음</li>
+    <li><b>기록 간격</b> (30분)</li>
+    <li>T1 바닥 · T2 가운데 · T3 위(덮개 아래) · T4 바깥 공기</li>
+  </ul>
+  <details style="margin-top:8px"><summary class="note">기술 기록 (문제 생기면 캡처해서 보내 주세요)</summary><div id="log"></div></details>
+</section>
+</main>
+<footer>작성 임영삼 · AYANTU 발행 · 프로그램 지원 Claude(Anthropic)<br>통신 방식: TASI 「TA Series Communication Protocols」(제조사 문서) · 9600 bps</footer>
+<div class="toast" id="toast"></div>
+
+<script>
+{
+const NAMES=['T1 바닥','T2 가운데','T3 위','T4 바깥 공기'];
+const COLORS=['#c62828','#1565c0','#2e7d32','#b5530b'];
+const $=id=>document.getElementById(id);
+const logEl=$('log');
+function log(m){const t=new Date().toTimeString().slice(0,8);logEl.textContent+=t+' '+m+'\n';logEl.scrollTop=1e9}
+let toastT;function toast(m,ms=3500){const e=$('toast');e.textContent=m;e.style.display='block';clearTimeout(toastT);toastT=setTimeout(()=>e.style.display='none',ms)}
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+/* ---------- TA612C protocol (manufacturer doc) ---------- */
+const CMD={STOP:[0xAA,0x55,0x00,0x03,0x02],REAL:[0xAA,0x55,0x01,0x03,0x03],LOGGED:[0xAA,0x55,0x02,0x03,0x04]};
+const sum8=a=>{let s=0;for(const b of a)s+=b;return s&255};
+function timeSyncFrame(d){const bcd=n=>((Math.floor(n/10)<<4)|(n%10))&255;const y=d.getFullYear();
+  const p=[bcd(Math.floor(y/100)),bcd(y%100),bcd(d.getMonth()+1),bcd(d.getDate()),bcd(d.getHours()),bcd(d.getMinutes()),bcd(d.getSeconds())];
+  const f=[0xAA,0x55,0x03,p.length+3,...p];f.push(sum8(f));return f}
+// valid thermocouple range; device sends ~2800°C when a probe is open
+const val=raw=>{const t=raw/10;return t>-300&&t<2000?t:null};
+let rx=new Uint8Array(0);
+function feed(chunk){
+  const m=new Uint8Array(rx.length+chunk.length);m.set(rx);m.set(chunk,rx.length);rx=m;
+  for(;;){
+    let i=-1;for(let k=0;k<rx.length-1;k++)if(rx[k]===0x55&&rx[k+1]===0xAA){i=k;break}
+    if(i<0){rx=rx.length&&rx[rx.length-1]===0x55?rx.slice(-1):new Uint8Array(0);return}
+    if(i+4>rx.length){rx=rx.slice(i);return}
+    const len=rx[i+3],tot=2+len;
+    if(len<3||len>64){rx=rx.slice(i+2);continue}
+    if(i+tot>rx.length){rx=rx.slice(i);return}
+    const fr=rx.slice(i,i+tot);
+    if(sum8(fr.subarray(0,tot-1))!==fr[tot-1]){rx=rx.slice(i+2);continue}
+    rx=rx.slice(i+tot);onFrame(fr[2],fr.slice(4,tot-1));
+  }
+}
+const i16=(a,o)=>{const v=a[o]|(a[o+1]<<8);return v>32767?v-65536:v};
+
+/* ---------- transports ---------- */
+// CH340 over WebUSB (Android Chrome). Register values from the Linux ch341 driver.
+const CH_FILTERS=[{vendorId:0x1a86,productId:0x7523},{vendorId:0x1a86,productId:0x7522},{vendorId:0x1a86,productId:0x5523},{vendorId:0x4348,productId:0x5523}];
+class UsbLink{
+  constructor(dev){this.d=dev;this.alive=false}
+  async ctl(dir,req,value,index,len){const s={requestType:'vendor',recipient:'device',request:req,value,index};
+    const r=dir==='in'?await this.d.controlTransferIn(s,len):await this.d.controlTransferOut(s);
+    if(r.status!=='ok')throw new Error('CH340 0x'+req.toString(16)+' '+r.status);return r}
+  async open(){const d=this.d;await d.open();if(d.configuration===null)await d.selectConfiguration(1);
+    const it=d.configuration.interfaces[0];await d.claimInterface(it.interfaceNumber);
+    const eps=it.alternate.endpoints.filter(e=>e.type==='bulk');this.in=eps.find(e=>e.direction==='in');this.out=eps.find(e=>e.direction==='out');
+    if(!this.in||!this.out)throw new Error('USB 끝점을 찾지 못함');
+    const ver=(await this.ctl('in',0x5f,0,0,2)).data.getUint8(0);log('CH340 칩 버전 0x'+ver.toString(16));
+    await this.ctl('out',0xa1,0,0);
+    await this.ctl('out',0x9a,0x1312,0xb202|(ver>0x27?0x80:0));
+    if(ver>=0x30)await this.ctl('out',0x9a,0x2518,0xc3);
+    await this.ctl('out',0xa4,~0x60&0xffff,0);
+    this.alive=true;this.loop()}
+  async loop(){while(this.alive){try{const r=await this.d.transferIn(this.in.endpointNumber,this.in.packetSize);
+      if(r.status==='stall'){await this.d.clearHalt('in',this.in.endpointNumber);continue}
+      if(r.data&&r.data.byteLength)feed(new Uint8Array(r.data.buffer,r.data.byteOffset,r.data.byteLength))}
+    catch(e){if(this.alive){log('읽기 오류: '+e.message);this.alive=false;onDisconnected()}}}}
+  async send(a){await this.d.transferOut(this.out.endpointNumber,new Uint8Array(a))}
+  async close(){this.alive=false;try{await this.ctl('out',0xa4,0xffff,0)}catch(_){}try{await this.d.close()}catch(_){}}
+}
+// Web Serial (PC Chrome/Edge)
+class SerialLink{
+  constructor(p){this.p=p;this.alive=false}
+  async open(){await this.p.open({baudRate:9600,dataBits:8,stopBits:1,parity:'none'});this.w=this.p.writable.getWriter();this.alive=true;this.loop()}
+  async loop(){while(this.alive&&this.p.readable){this.r=this.p.readable.getReader();
+      try{for(;;){const{value,done}=await this.r.read();if(done)break;if(value)feed(value)}}
+      catch(e){log('읽기 오류: '+e.message)}finally{try{this.r.releaseLock()}catch(_){}}}}
+  async send(a){await this.w.write(new Uint8Array(a))}
+  async close(){this.alive=false;try{await this.r?.cancel()}catch(_){}try{this.w.releaseLock()}catch(_){}try{await this.p.close()}catch(_){}}
+}
+// Practice device
+class DemoLink{
+  constructor(){this.alive=true;this.n=192}
+  async open(){}
+  async send(a){const c=a[2];
+    if(c===0x00)setTimeout(()=>frame(0x00,[0x64,0x02,0x22,0x01]),80);
+    if(c===0x01){const t=[18.4,19.1,17.2,15.8].map(x=>Math.round((x+Math.random()*.6)*10));setTimeout(()=>frame(0x01,t.flatMap(v=>[v&255,(v>>8)&255])),80)}
+    if(c===0x02){const bytes=[];for(let k=0;k<this.n;k++){const h=(k/2)%24,day=Math.sin((h-8)/24*2*Math.PI);
+        const air=14+9*day+(Math.random()-.5),bot=air+3+2*day,mid=air+4.5+3*day,top=air+2+4*day;
+        for(const v of[bot,mid,top,air]){const r=Math.round(v*10);bytes.push(r&255,(r>>8)&255)}}
+      let o=0,t=0;const step=()=>{if(o>=bytes.length)return;const part=bytes.slice(o,o+59);o+=59;frame(0x02,part);t=setTimeout(step,25)};setTimeout(step,150)}}
+  async close(){this.alive=false}
+}
+function frame(cmd,payload){const f=[0x55,0xAA,cmd,payload.length+3,...payload];f.push(sum8(f));feed(new Uint8Array(f))}
+
+/* ---------- state ---------- */
+let link=null,mode='';
+const env=(()=>{if(!window.isSecureContext)return'insecure';if('usb'in navigator)return'usb';if('serial'in navigator)return'serial';return'none'})();
+if(env==='insecure')$('envMsg').innerHTML='<div class="warn">이 방식으로 연 페이지에서는 USB를 쓸 수 없습니다 (보안 주소가 아님). 크롬에서 https 주소로 열어 주세요. 연습은 됩니다.</div>';
+else if(env==='none')$('envMsg').innerHTML='<div class="warn">이 브라우저는 USB 연결을 지원하지 않습니다. 안드로이드 <b>크롬</b>으로 열어 주세요 (아이폰은 안 됨). 연습은 됩니다.</div>';
+
+function setConn(on,label){$('dot').classList.toggle('on',on);$('stTxt').textContent=on?label:'연결 안 됨';
+  $('bConn').disabled=on;$('bDemo').disabled=on;$('bOne').disabled=false;$('bDisc').disabled=!on;for(const b of['bCheck','bSync','bLoad'])$(b).disabled=!on}
+function onDisconnected(){link=null;setConn(false);stopCheck();toast('기계 연결이 끊겼습니다')}
+
+$('bConn').onclick=async()=>{
+  try{
+    if(env==='usb'&&(/Android/i.test(navigator.userAgent)||!('serial'in navigator))){const d=await navigator.usb.requestDevice({filters:CH_FILTERS});link=new UsbLink(d)}
+    else if('serial'in navigator){link=new SerialLink(await navigator.serial.requestPort())}
+    else{toast('이 화면에서는 USB 연결이 안 됩니다');return}
+    await link.open();mode='usb';setConn(true,'TA612C 연결됨');log('연결됨');
+    await link.send(CMD.STOP);
+  }catch(e){log('연결 실패: '+e.message);toast(e.name==='NotFoundError'?'기기를 고르지 않았습니다':'연결 실패: '+e.message,5000);link=null}
+};
+$('bOne').onclick=async()=>{if(!link){await $('bConn').onclick();if(!link)return;await new Promise(r=>setTimeout(r,500))}$('bLoad').scrollIntoView({behavior:'smooth'});$('bLoad').onclick()};
+$('bDemo').onclick=async()=>{link=new DemoLink();await link.open();mode='demo';setConn(true,'연습 중 (가짜 기계)');log('연습 시작');link.send(CMD.STOP)};
+$('bDisc').onclick=async()=>{stopCheck();try{await link?.send(CMD.STOP)}catch(_){}await link?.close();link=null;setConn(false);log('연결 끊음')};
+$('bSync').onclick=async()=>{await link.send(timeSyncFrame(new Date()));toast('기계 시계를 휴대폰 시간에 맞췄습니다');log('시계 맞춤 '+new Date().toLocaleString())};
+
+/* ---------- frames ---------- */
+let loading=null;
+function onFrame(cmd,p){
+  if(cmd===0x00&&p.length>=4){const model=p[0]|(p[1]<<8),ver=(p[2]|(p[3]<<8))/100;log('기계: TA'+model+' V'+ver.toFixed(2))}
+  else if(cmd===0x01&&p.length>=8){showLive([0,2,4,6].map(o=>val(i16(p,o))))}
+  else if(cmd===0x02&&loading){loading.bytes.push(...p);loading.last=Date.now();
+    const n=Math.floor(loading.bytes.length/8);$('loadMsg').textContent='받는 중… '+n+'개';$('pg').style.width=Math.min(100,n/5000*100)+'%'}
+}
+
+/* ---------- live check ---------- */
+const chEl=$('chs');chEl.innerHTML=NAMES.map((n,i)=>`<div class="ch" id="c${i}"><small>${n}</small><strong>---</strong><small>°C</small></div>`).join('');
+let chkT=null,chkN=0,seen=[0,0,0,0],got=0;
+function showLive(v){got++;v.forEach((t,i)=>{const e=$('c'+i);e.querySelector('strong').textContent=t===null?'선 빠짐':t.toFixed(1);e.className='ch '+(t===null?'bad':'ok');if(t!==null)seen[i]++})}
+function stopCheck(){clearInterval(chkT);chkT=null}
+$('bCheck').onclick=()=>{stopCheck();chkN=0;got=0;seen=[0,0,0,0];$('chkMsg').innerHTML='';
+  chkT=setInterval(async()=>{chkN++;try{await link.send(CMD.REAL)}catch(e){log(e.message)}
+    if(chkN>=10){stopCheck();
+      if(!got){$('chkMsg').innerHTML='<div class="warn">기계에서 답이 없습니다. 전원 · 케이블 · OTG 젠더를 확인하세요.</div>';return}
+      const bad=NAMES.filter((n,i)=>!seen[i]);
+      $('chkMsg').innerHTML=bad.length?`<div class="warn">문제 탐침: <b>${bad.join(', ')}</b> — 꽂힘을 확인하세요.</div>`:'<div class="good">탐침 4개 모두 정상입니다. 시계를 맞추고 REC를 누르세요. <b>누른 시각을 기록 카드에 적으세요.</b></div>'}},1000)};
+
+/* ---------- load logged records ---------- */
+const pad=n=>String(n).padStart(2,'0');
+const fmt=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+
+let result=null;
+const KEEP=['dev','itv','site','start'];
+try{const k=JSON.parse(localStorage.getItem('ayantu_ta612c_set')||'{}');KEEP.forEach(i=>{if(k[i])$(i).value=k[i]})}catch(_){}
+KEEP.forEach(i=>$(i).addEventListener('change',()=>{try{localStorage.setItem('ayantu_ta612c_set',JSON.stringify(Object.fromEntries(KEEP.map(j=>[j,$(j).value]))))}catch(_){}}));
+$('bLoad').onclick=async()=>{
+  if(!$('start').value){toast('3번 칸에 REC 시작 시각(기록 카드)을 넣어 주세요',5000);$('start').focus();return}
+  stopCheck();$('bLoad').disabled=true;$('pg').style.width='0';$('loadMsg').textContent='기록을 요청했습니다…';
+  loading={bytes:[],last:0,t0:Date.now()};
+  try{await link.send(CMD.STOP);await new Promise(r=>setTimeout(r,300));await link.send(CMD.LOGGED)}catch(e){log(e.message)}
+  const done=await new Promise(res=>{const t=setInterval(()=>{const now=Date.now();
+    if(loading.last&&now-loading.last>3000){clearInterval(t);res(true)}
+    else if(!loading.last&&now-loading.t0>10000){clearInterval(t);res(false)}},300)});
+  const bytes=loading.bytes;loading=null;$('bLoad').disabled=!link;
+  if(!done||bytes.length<8){$('loadMsg').innerHTML='<div class="warn">받은 기록이 없습니다. REC로 기록한 적이 있는지, 연결이 되어 있는지 확인하세요.</div>';$('pg').style.width='0';return}
+  const n=Math.floor(bytes.length/8),extra=bytes.length%8;
+  if(extra)log('남는 바이트 '+extra+'개 (무시함)');
+  const start=new Date($('start').value),step=+$('itv').value;
+  const rows=[];for(let k=0;k<n;k++){const o=k*8;rows.push({t:new Date(start.getTime()+k*step*1000),v:[0,2,4,6].map(j=>val(i16(bytes,o+j)))})}
+  result={dev:$('dev').value,site:$('site').value.trim(),step,start:$('start').value,rows,demo:mode==='demo'};
+  try{localStorage.setItem('ayantu_ta612c_last',JSON.stringify({...result,rows:rows.map(r=>[r.t.getTime(),...r.v])}))}catch(_){}
+  $('pg').style.width='100%';$('loadMsg').textContent=n+'개 받음';log('기록 '+n+'개 받음');showResult();toast(n+'개 기록을 받았습니다');
+};
+function showResult(){
+  const r=result,rows=r.rows,n=rows.length;$('resSec').style.display='';
+  const st=[0,1,2,3].map(i=>{const a=rows.map(x=>x.v[i]).filter(x=>x!==null);return a.length?{mn:Math.min(...a),mx:Math.max(...a),miss:n-a.length}:null});
+  $('sum').innerHTML=`<div class="${r.demo?'warn':'good'}">${r.demo?'<b>연습용 가짜 기록입니다.</b><br>':''}<b>${esc(r.dev)}</b>${r.site?' · '+esc(r.site):''} · <b>${n}개</b> · ${fmt(rows[0].t)} → ${fmt(rows[n-1].t)} (${(n*r.step/86400).toFixed(1)}일)</div>`+
+    '<table><tr><th>채널</th><th>최저</th><th>최고</th><th>빠진 값</th></tr>'+NAMES.map((nm,i)=>`<tr><td style="color:${COLORS[i]};font-weight:700">${nm}</td><td>${st[i]?st[i].mn.toFixed(1):'-'}</td><td>${st[i]?st[i].mx.toFixed(1):'-'}</td><td>${st[i]?st[i].miss:n}</td></tr>`).join('')+'</table>';
+  drawChart(rows);
+  const show=n<=12?rows:[...rows.slice(0,6),null,...rows.slice(-6)];
+  $('tbl').innerHTML='<tr><th>날짜 · 시각</th>'+NAMES.map(x=>`<th>${x}</th>`).join('')+'</tr>'+show.map(x=>x?`<tr><td>${fmt(x.t)}</td>${x.v.map(t=>`<td>${t===null?'':t.toFixed(1)}</td>`).join('')}</tr>`:'<tr><td colspan="5">…</td></tr>').join('');
+}
+function drawChart(rows){const svg=$('chart'),W=600,H=220,P=28;const all=rows.flatMap(r=>r.v).filter(x=>x!==null);
+  let mn=Math.floor(Math.min(...all)),mx=Math.ceil(Math.max(...all));if(mx===mn)mx++;
+  const X=k=>P+(W-P-6)*k/Math.max(1,rows.length-1),Y=t=>H-18-(H-28)*(t-mn)/(mx-mn);
+  let s='';for(let g=0;g<=4;g++){const t=mn+(mx-mn)*g/4;s+=`<line x1="${P}" x2="${W}" y1="${Y(t)}" y2="${Y(t)}" stroke="#ddd"/><text x="2" y="${Y(t)+4}" font-size="11" fill="#666">${t.toFixed(0)}</text>`}
+  for(let i=0;i<4;i++){let d='',pen=false;rows.forEach((r,k)=>{const t=r.v[i];if(t===null){pen=false;return}d+=(pen?'L':'M')+X(k).toFixed(1)+','+Y(t).toFixed(1);pen=true});
+    s+=`<path d="${d}" fill="none" stroke="${COLORS[i]}" stroke-width="1.6" vector-effect="non-scaling-stroke"/>`}
+  svg.innerHTML=s}
+function csv(){const r=result;const head=['장비','베드·농가','번호','날짜','시각',...NAMES.map(x=>x+' (°C)')];
+  const lines=[head.join(',')];r.rows.forEach((x,k)=>{const d=fmt(x.t).split(' ');lines.push([r.dev,'"'+r.site.replace(/"/g,'""')+'"',k+1,d[0],d[1],...x.v.map(t=>t===null?'':t.toFixed(1))].join(','))});
+  return '\ufeff'+lines.join('\r\n')+'\r\n'}
+$('bSave').onclick=()=>{if(!result)return;const b=new Blob([csv()],{type:'text/csv;charset=utf-8'});const a=document.createElement('a');
+  const d=result.rows[0].t;a.href=URL.createObjectURL(b);a.download=`AYANTU_${result.dev}_${d.getFullYear()}${pad(d.getMonth()+1)}${pad(d.getDate())}_${result.rows.length}개${result.demo?'_연습':''}.csv`;
+  document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);toast('다운로드 폴더에 저장했습니다')};
+$('bCopy').onclick=async()=>{if(!result)return;const t=csv().slice(1).replace(/,/g,'\t');try{await navigator.clipboard.writeText(t);toast('복사했습니다 — 시트에 붙여넣으세요')}catch(_){toast('복사가 막혔습니다. 파일 저장을 쓰세요')}};
+try{const s=localStorage.getItem('ayantu_ta612c_last');if(s){$('resSec').style.display='';$('bRestore').style.display='';
+  $('bRestore').onclick=()=>{const o=JSON.parse(s);result={...o,rows:o.rows.map(a=>({t:new Date(a[0]),v:a.slice(1)}))};showResult()}}}catch(_){}
+setConn(false);
+if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+</script>
+</body>
+</html>
